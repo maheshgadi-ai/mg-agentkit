@@ -5,9 +5,11 @@ from __future__ import annotations
 import base64
 import binascii
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Generic, Literal, NamedTuple, TypeVar
 
 from pydantic import BaseModel, Field, model_validator
+
+T = TypeVar("T", bound=BaseModel)
 
 Role = Literal["system", "user", "assistant", "tool"]
 ImageMediaType = Literal["image/png", "image/jpeg", "image/gif", "image/webp"]
@@ -245,6 +247,18 @@ class LLMResponse(BaseModel):
     def to_message(self) -> Message:
         """Turn this response into the assistant message to append to the history."""
         return Message.assistant(self.content, self.tool_calls, self.provider_state)
+
+
+class StructuredResult(NamedTuple, Generic[T]):
+    """A validated structured output, with the usage and cost of the call that made it.
+
+    `cost_usd` is 0.0 when the model has no configured price.
+    """
+
+    output: T
+    usage: Usage
+    cost_usd: float
+    model: str
 
 
 class LLMError(RuntimeError):

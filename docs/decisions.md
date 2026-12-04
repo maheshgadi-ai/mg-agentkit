@@ -125,3 +125,30 @@ Claude Haiku 5.5 above 100K) are still not modeled.
 `-m 'not live'`), and `pytest -m live` runs it. The root conftest strips API keys for every test,
 so the live conftest captures them at import and restores them only for live tests. It also
 reads a `.env` at the repo root.
+
+## 2026-12-04: 0.3.1, usage and cost from `structured()`
+
+**A separate method, not a flag.** `structured_with_usage()` was chosen over
+`structured(..., with_usage=True)`. With a flag, the return type depends on an argument value,
+which needs `@overload`s with `Literal[True]`/`Literal[False]` to type correctly, and a reader
+can't tell what a call returns without checking its arguments. A second method keeps
+`structured()`'s signature and return type exactly as they were, which keeps the release
+additive. `structured()` now calls the new method and returns `.output`.
+
+**A named tuple, not a bare pair.** `StructuredResult(output, usage, cost_usd, model)` is a
+generic `NamedTuple`, like `GeneratedImage(data, model, cost_usd, usage)`. It reads by name and
+still unpacks. A `(result, usage)` pair would have left the cost to be recomputed by the caller,
+who doesn't have the provider's pricing to hand.
+
+**Cost comes from the response.** Reading `provider.usage` before and after a call (the diff)
+mixes in other threads' calls when a provider or router is shared. The method instead prices
+the call's own `response.usage` with `cost_of(..., self.pricing)`. That is the same calculation
+`_record` uses for `RunUsage` and the trace, so the three agree.
+
+**Still goes through `complete()`.** An earlier draft added a private path from `complete()` that
+also returned the cost. That would have bypassed any app subclass that overrides `complete()`,
+which is a behavior change, so the method calls `complete()` exactly as `structured()` did.
+
+**Failed calls.** When the output is missing or invalid, the method raises
+`StructuredOutputError` as before and returns no usage. The call is still counted in
+`RunUsage` and the trace. Attaching usage to the exception was left for later.

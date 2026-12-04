@@ -19,6 +19,7 @@ from agentkit.llm.types import (
     Message,
     ResponseFormat,
     StructuredOutputError,
+    StructuredResult,
     ToolSpec,
 )
 from agentkit.observability.tracing import Tracer
@@ -161,6 +162,22 @@ class LLMProvider(ABC):
         Raises:
             StructuredOutputError: If no object comes back or it fails validation.
         """
+        return self.structured_with_usage(
+            messages, schema, max_tokens=max_tokens, trace_name=trace_name
+        ).output
+
+    def structured_with_usage(
+        self,
+        messages: list[Message],
+        schema: type[T],
+        *,
+        max_tokens: int | None = None,
+        trace_name: str | None = None,
+    ) -> StructuredResult[T]:
+        """`structured()`, plus this call's own usage and cost, as a `StructuredResult`.
+
+        Safe under concurrent calls: computed from this call's response, not `self.usage`.
+        """
         trace_name = trace_name or f"llm.structured.{schema.__name__}"
         if self.structured_mode == "json":
             fmt = ResponseFormat(name=_snake(schema.__name__), json_schema=self.json_schema(schema))
@@ -191,9 +208,11 @@ class LLMProvider(ABC):
                 f"(stop_reason={response.stop_reason!r}, role={self.role!r})"
             )
         try:
-            return validate(payload)
+            output = validate(payload)
         except ValidationError as exc:
             raise StructuredOutputError(f"Invalid {schema.__name__} output: {exc}") from exc
+        cost_usd = sum(cost_of(response.usage, self.pricing))
+        return StructuredResult(output, response.usage, cost_usd, response.model)
 
     def json_schema(self, schema: type[BaseModel]) -> dict[str, Any]:
         """JSON Schema sent to the provider for `schema`. Providers may adapt it."""

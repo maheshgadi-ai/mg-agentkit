@@ -37,7 +37,7 @@ Python 3.11+. Not on PyPI; apps depend on a pinned git tag:
 ```toml
 # your app's pyproject.toml
 dependencies = [
-    "mg-agentkit @ git+https://github.com/maheshgadi-ai/mg-agentkit@v0.3.0",
+    "mg-agentkit @ git+https://github.com/maheshgadi-ai/mg-agentkit@v0.3.1",
 ]
 ```
 
@@ -189,6 +189,28 @@ class Settings(BaseSettings):
 | `LOG_LEVEL` | `INFO` | Pass to `configure_logging` |
 
 The library never ships a `.env`; each app keeps its own `.env.example`.
+
+## Structured output
+
+`structured(messages, Schema)` returns a validated `Schema` instance. When you also need what
+that one call used and cost (to log it per request, or bill it to a user), call
+`structured_with_usage()` instead. It takes the same arguments and raises the same errors.
+
+```python
+from agentkit.llm import Message
+
+result = router.for_role("critic").structured_with_usage([Message.user(draft)], Critique)
+result.output  # the validated Critique
+result.usage  # Usage for this call: input, output, reasoning, and cache tokens
+result.cost_usd  # this call's cost; 0.0 if the model has no configured price
+result.model  # the model ID the provider reported
+
+critique, usage, cost_usd, model = result  # also unpacks
+```
+
+The usage and cost come from that call's own response, so they stay correct when several
+threads call the same role at once. The call is still added to `router.usage` and the budget cap
+as usual.
 
 ## Images in messages (vision)
 
@@ -395,7 +417,7 @@ and anyone cloning the app get a reproducible install:
 ```toml
 [project]
 dependencies = [
-    "mg-agentkit @ git+https://github.com/maheshgadi-ai/mg-agentkit@v0.3.0",
+    "mg-agentkit @ git+https://github.com/maheshgadi-ai/mg-agentkit@v0.3.1",
 ]
 
 # Required when the app builds with hatchling: it rejects direct URL dependencies otherwise.
@@ -490,6 +512,11 @@ Never pin an app to a branch name (`@main`): its installs would change without a
      and the generic parts of `tests/config/`). The library's suite covers them.
 
 6. **Environment variables don't change.** `.env` files keep working as they are.
+
+### Upgrading from 0.3.0
+
+0.3.1 only adds `LLMProvider.structured_with_usage()` and `StructuredResult`. Nothing else
+changes.
 
 ### Upgrading from 0.2.0
 

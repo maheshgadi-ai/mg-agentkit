@@ -1,7 +1,20 @@
 # Changelog
 
 All notable changes to mg-agentkit. Versions are git tags; apps pin one
-(`mg-agentkit @ git+https://github.com/maheshgadi-ai/mg-agentkit@v0.3.0`).
+(`mg-agentkit @ git+https://github.com/maheshgadi-ai/mg-agentkit@v0.3.1`).
+
+## 0.3.1 (2026-12-04)
+
+Additive only: nothing existing changes signature or behavior.
+
+### Added
+
+- **`LLMProvider.structured_with_usage(messages, schema, ...)`.** Same arguments and errors as
+  `structured()`, but returns `StructuredResult(output, usage, cost_usd, model)`: the validated
+  object plus that call's own `Usage` and cost in USD (0.0 when the model has no price). The
+  usage and cost come from the call's own response, so they are correct under concurrent calls
+  on a shared provider. The call is still recorded in `RunUsage` and the budget cap.
+- `StructuredResult`, exported from `agentkit.llm`.
 
 ## 0.3.0 (2026-12-04)
 

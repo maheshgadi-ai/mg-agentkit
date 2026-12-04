@@ -12,7 +12,7 @@ Subpackages, from lowest layer to highest:
 
 import logging
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 # Library convention: emit nothing unless the app configures logging.
 logging.getLogger(__name__).addHandler(logging.NullHandler())

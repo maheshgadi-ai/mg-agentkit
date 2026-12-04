@@ -90,4 +90,4 @@ def test_modules_stay_small() -> None:
 
 
 def test_version() -> None:
-    assert agentkit.__version__ == "0.3.0"
+    assert agentkit.__version__ == "0.3.1"
