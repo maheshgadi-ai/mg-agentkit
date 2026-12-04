@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mg-agentkit"
+dynamic = ["version"]
+description = "Shared building blocks for LLM agent apps: role-routed OpenAI/Anthropic providers with image inputs, a model catalog, a budget cap, an image generation client, Langfuse tracing, and base agent/tool classes."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Venkata SatyaMahesh Gadi" }]
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.0",
+    "langfuse>=5.0",
+    "openai>=3.0",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.6",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.8"]
+
+[project.urls]
+Homepage = "https://github.com/maheshgadi-ai/mg-agentkit"
+
+[tool.hatch.version]
+path = "src/agentkit/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentkit"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["T20"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Live smoke tests call real APIs; they run only with `pytest -m live`.
+addopts = "-q -m 'not live'"
+markers = ["live: calls real provider APIs (needs API keys; costs a few cents)"]

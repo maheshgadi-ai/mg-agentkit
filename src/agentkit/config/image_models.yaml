@@ -1,0 +1,43 @@
+# Facts about image generation models, for agentkit.llm.ImageClient.
+# Checked 2026-12-04 against:
+#   https://developers.openai.com/api/docs/models
+#   https://developers.openai.com/api/docs/pricing
+#   https://developers.openai.com/api/docs/deprecations
+#   https://developers.openai.com/api/docs/guides/image-generation
+#
+# All four models support /v1/images/generations and /v1/images/edits. gpt-image-2 is
+# deprecated (shutdown 2027-02-10) and is in deprecated_models.yaml, so it is refused.
+#
+# OpenAI publishes token prices for these models but no price per image. Each call
+# therefore holds `reserve_usd_per_image` (plus `reserve_usd_per_input_image` for each
+# reference image of an edit) against a budget cap until the real usage is known.
+# The reserves are estimates, not prices: raise them in your own file if you generate
+# large or high-quality images. A model listed without `pricing` is charged its full
+# reserve, since nothing better is known.
+#
+# Apps can pass their own file with the same shape to load_image_config(path=...).
+
+default_model: gpt-image-2.6-flare
+
+# Request defaults; each model may override them, and each call may override those.
+defaults:
+  size: 1024x1024
+  quality: medium
+  output_format: png
+  reserve_usd_per_image: 0.25
+  reserve_usd_per_input_image: 0.05
+
+models:
+  gpt-image-2.6-flare: {}
+  gpt-image-2.6-sunburst: {}
+  gpt-image-2.5-flare: {}
+  gpt-image-2.5-sunburst: {}
+
+# USD per 1M tokens, standard tier (all four are priced the same). Cached input is not
+# listed: OpenAI applies it only to images generated through the Responses API, never to
+# the Images API that ImageClient calls.
+pricing:
+  gpt-image-2.6-flare: {text_input_per_mtok: 5.0, image_input_per_mtok: 8.0, image_output_per_mtok: 30.0}
+  gpt-image-2.6-sunburst: {text_input_per_mtok: 5.0, image_input_per_mtok: 8.0, image_output_per_mtok: 30.0}
+  gpt-image-2.5-flare: {text_input_per_mtok: 5.0, image_input_per_mtok: 8.0, image_output_per_mtok: 30.0}
+  gpt-image-2.5-sunburst: {text_input_per_mtok: 5.0, image_input_per_mtok: 8.0, image_output_per_mtok: 30.0}

@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Test (no real API calls)
+        run: pytest
+
+  wheel:
+    # The model catalogs and deprecation list are package data: make sure they ship.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build wheel
+        run: pip wheel . --no-deps -w dist
+      - name: Install wheel and load packaged data
+        run: |
+          pip install dist/*.whl
+          cd /tmp && python -c "
+          import agentkit
+          from agentkit.config import CATALOG_PATH, load_deprecations, load_image_config
+          assert CATALOG_PATH.is_file(), CATALOG_PATH
+          assert load_deprecations()
+          assert load_image_config().pricing
+          print('mg-agentkit', agentkit.__version__, 'OK')
+          "

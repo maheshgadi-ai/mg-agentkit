@@ -1,0 +1,19 @@
+# Example routing profile used by the tests. Apps ship their own.
+default:
+  provider: openai
+  model: gpt-6-sol
+  max_tokens: 16000
+
+roles:
+  writer:
+    provider: anthropic
+    model: claude-opus-5-5
+    reasoning_effort: medium
+  critic:
+    provider: openai
+    model: gpt-6-sol
+    reasoning_effort: high
+  summarizer:
+    provider: openai
+    model: gpt-6-luna
+    reasoning_effort: low
